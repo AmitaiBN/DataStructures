@@ -1,0 +1,54 @@
+# Build output
+[Dd]ebug/
+[Rr]elease/
+x64/
+Win32/
+x86/
+ARM64/
+
+# Visual Studio cache and per-user settings
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+*.aps
+
+# Compiler and linker files
+*.obj
+*.pch
+*.pdb
+*.idb
+*.ilk
+*.iobj
+*.ipdb
+*.exp
+*.tlog
+*.lastbuildstate
+*.recipe
+*.res
+
+# Binaries
+*.exe
+*.dll
+*.lib
+*.sys
+
+# Logs, crash dumps and profiling
+*.log
+*.binlog
+*.dmp
+*.diagsession
+*.psess
+*.vsp
+*.vspx
+
+# Test results
+[Tt]est[Rr]esults/
+
+# VS Code
+.vscode/
+
+# Windows
+Thumbs.db
+desktop.ini

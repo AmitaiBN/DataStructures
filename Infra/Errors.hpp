@@ -1,0 +1,9 @@
+#pragma once
+
+#include <cstdint>
+
+enum class Errors : uint32_t
+{
+	SUCCESS = 0,
+	INVALID_ARGUMENT
+};
