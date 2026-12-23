@@ -3,7 +3,8 @@
 #include <thread>
 #include <vector>
 #include <queue>
-#include <semaphore>
+#include <condition_variable>
+#include <mutex>
 #include <functional>
 
 
@@ -27,12 +28,18 @@ public:
 
 private:
 	void work();
+	void join_all();
 
 private:
 	using Threads = std::vector<std::thread>;
 	using TaskQueue = std::queue<Task>;
 
+private:
+	bool _should_end = false; 
 	Threads _pool;
 	TaskQueue _pending_tasks;
+
+	std::mutex _lock;
+	std::condition_variable _task_ready;
 };
 
