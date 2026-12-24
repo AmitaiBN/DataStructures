@@ -13,7 +13,7 @@ ThreadPool::ThreadPool(const size_t num_of_threads)
 
 	try
 	{
-		for (auto i = 0; i < num_of_threads; ++i)
+		for (size_t i = 0; i < num_of_threads; ++i)
 		{
 			_pool.emplace_back(&ThreadPool::work, this);
 		}
@@ -55,6 +55,11 @@ void ThreadPool::join_all()
 
 void ThreadPool::add_task(Task task)
 {
+	if (!task)
+	{
+		throw Exception(Errors::INVALID_ARGUMENT);
+	}
+
 	{
 		std::scoped_lock lock(_lock);
 		_pending_tasks.push(std::move(task));

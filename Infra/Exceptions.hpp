@@ -13,7 +13,7 @@ public:
 	~Exception() = default;
 
 public:
-	Errors error()
+	Errors error() const
 	{
 		return _error;
 	}
