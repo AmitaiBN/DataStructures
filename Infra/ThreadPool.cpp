@@ -13,7 +13,7 @@ ThreadPool::ThreadPool(const size_t num_of_threads)
 
 	try
 	{
-		for (size_t i = 0; i < num_of_threads; ++i)
+		for (auto i = 0; i < num_of_threads; ++i)
 		{
 			_pool.emplace_back(&ThreadPool::work, this);
 		}
@@ -38,11 +38,13 @@ ThreadPool::~ThreadPool()
 	}
 }
 
+// using jtrhead would make this unnecessary
 void ThreadPool::join_all()
 {
 	{
 		std::scoped_lock lock(_lock);
 		_should_end = true;
+		_task_ready.notify_all();
 	}
 
 	for (auto& thread : _pool)
@@ -55,7 +57,7 @@ void ThreadPool::add_task(Task task)
 {
 	{
 		std::scoped_lock lock(_lock);
-		_pending_tasks.push(task);
+		_pending_tasks.push(std::move(task));
 	}
 
 	_task_ready.notify_one();
@@ -63,8 +65,30 @@ void ThreadPool::add_task(Task task)
 
 void ThreadPool::work()
 {
-	for (;;)
+	for (;;)	
 	{
+		Task task = nullptr;
 
+		{
+			std::unique_lock lock(_lock);
+			_task_ready.wait(lock, [this] { return _should_end || !_pending_tasks.empty(); });
+
+			if (_pending_tasks.empty())
+			{
+				return;
+			}
+
+			task = std::move(_pending_tasks.front());
+			_pending_tasks.pop();
+		}
+
+		try
+		{
+			task();
+		}
+		catch (...)
+		{
+			// TRACE
+		}
 	}
 }
