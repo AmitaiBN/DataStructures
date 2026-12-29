@@ -27,7 +27,7 @@ void test()
 	for (auto i = 0; i < iterations; ++i)
 	{
 		wosyncstream(wcout) << L"[" << tid << L"] Alive #" << i + 1 << endl;
-		Sleep((i + 1) * 1000);
+		Sleep(static_cast<DWORD>(i + 1) * 1000);
 	}
 
 	wosyncstream(wcout) << L"[" << tid << L"] END" << endl;

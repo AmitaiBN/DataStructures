@@ -1,8 +1,17 @@
 #include "ThreadPool.hpp"
 #include "Exceptions.hpp"
 
+#include <utility>
 
-ThreadPool::ThreadPool(const size_t num_of_threads)
+
+namespace
+{
+	// The state of the pool that the current thread works for, if any.
+	thread_local const void* current_pool_state = nullptr;
+}
+
+ThreadPool::ThreadPool(const size_t num_of_threads) :
+	_state(std::make_shared<State>())
 {
 	if (num_of_threads == 0)
 	{
@@ -15,41 +24,83 @@ ThreadPool::ThreadPool(const size_t num_of_threads)
 	{
 		for (size_t i = 0; i < num_of_threads; ++i)
 		{
-			_pool.emplace_back(&ThreadPool::work, this);
+			_pool.emplace_back(&ThreadPool::work, _state);
 		}
 	}
 	catch (...)
 	{
+		signal_end();
 		join_all();
 		throw;
 	}
 }
 
+// Same as shutdown(), but may also run on one of the pool's own workers
+// (e.g. a task held the last shared_ptr to the pool).
 ThreadPool::~ThreadPool()
 {
-	try
+	signal_end();
+
+	if (does_current_thread_belong_pool())
 	{
-		join_all();
+		// A thread can't join itself, so let it go; it only touches the shared state from now on.
+		for (auto& thread : _pool)
+		{
+			if (thread.get_id() == std::this_thread::get_id())
+			{
+				thread.detach();
+				break;
+			}
+		}
+
+		// This worker can't return to its loop until we're done, so help finish the queue here.
+		run_tasks(*_state);
 	}
-	catch (...)
-	{
-		// TODO
-		// TRACE
-	}
+
+	join_all();
 }
 
-// using jtrhead would make this unnecessary
-void ThreadPool::join_all()
+// Rejects new tasks, runs the ones already queued, and waits for the workers to exit.
+// Safe to call more than once. Throws INVALID_OPERATION if called from one of the
+// pool's own tasks, since a worker can't wait for itself.
+void ThreadPool::shutdown()
+{
+	if (does_current_thread_belong_pool())
+	{
+		throw Exception(Errors::INVALID_OPERATION);
+	}
+
+	signal_end();
+	join_all();
+}
+
+bool ThreadPool::does_current_thread_belong_pool() const
+{
+	// _state address will be the same to the thread state (address) if so
+	return current_pool_state == _state.get();
+}
+
+void ThreadPool::signal_end()
 {
 	{
-		std::scoped_lock lock(_lock);
-		_should_end = true;
-		_task_ready.notify_all();
+		std::scoped_lock lock(_state->lock);
+		_state->should_end = true;
 	}
+
+	_state->task_ready.notify_all();
+}
+
+void ThreadPool::join_all()
+{
+	// Concurrent callers all wait here until the workers are done
+	std::scoped_lock lock(_join_lock);
 
 	for (auto& thread : _pool)
 	{
-		thread.join();
+		if (thread.joinable())
+		{
+			thread.join();
+		}
 	}
 }
 
@@ -61,30 +112,43 @@ void ThreadPool::add_task(Task task)
 	}
 
 	{
-		std::scoped_lock lock(_lock);
-		_pending_tasks.push(std::move(task));
+		std::scoped_lock lock(_state->lock);
+
+		if (_state->should_end)
+		{
+			throw Exception(Errors::POOL_SHUT_DOWN);
+		}
+
+		_state->pending_tasks.push(std::move(task));
 	}
 
-	_task_ready.notify_one();
+	_state->task_ready.notify_one();
 }
 
-void ThreadPool::work()
+void ThreadPool::work(std::shared_ptr<State> state)
 {
-	for (;;)	
+	current_pool_state = state.get();
+	run_tasks(*state);
+}
+
+// Returns once the pool is ending and the queue is empty
+void ThreadPool::run_tasks(State& state)
+{
+	for (;;)
 	{
 		Task task = nullptr;
 
 		{
-			std::unique_lock lock(_lock);
-			_task_ready.wait(lock, [this] { return _should_end || !_pending_tasks.empty(); });
+			std::unique_lock lock(state.lock);
+			state.task_ready.wait(lock, [&state] { return state.should_end || !state.pending_tasks.empty(); });
 
-			if (_pending_tasks.empty())
+			if (state.pending_tasks.empty())
 			{
 				return;
 			}
 
-			task = std::move(_pending_tasks.front());
-			_pending_tasks.pop();
+			task = std::move(state.pending_tasks.front());
+			state.pending_tasks.pop();
 		}
 
 		try
