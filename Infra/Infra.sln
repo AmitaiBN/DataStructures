@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Infra", "Infra.vcxproj", "{6B1F0C52-8E0B-4B0E-9C55-2D1A7C0E4F11}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Tests", "Tests\Tests.vcxproj", "{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -21,5 +23,13 @@ Global
 		{6B1F0C52-8E0B-4B0E-9C55-2D1A7C0E4F11}.Release|x64.Build.0 = Release|x64
 		{6B1F0C52-8E0B-4B0E-9C55-2D1A7C0E4F11}.Release|x86.ActiveCfg = Release|Win32
 		{6B1F0C52-8E0B-4B0E-9C55-2D1A7C0E4F11}.Release|x86.Build.0 = Release|Win32
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Debug|x64.ActiveCfg = Debug|x64
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Debug|x64.Build.0 = Debug|x64
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Debug|x86.ActiveCfg = Debug|Win32
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Debug|x86.Build.0 = Debug|Win32
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Release|x64.ActiveCfg = Release|x64
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Release|x64.Build.0 = Release|x64
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Release|x86.ActiveCfg = Release|Win32
+		{C2A8D5B4-3F61-4E7A-9B0D-7E5F1A2C6D83}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 EndGlobal

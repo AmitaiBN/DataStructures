@@ -41,7 +41,7 @@ ThreadPool::~ThreadPool()
 {
 	signal_end();
 
-	if (does_current_thread_belong_pool())
+	if (does_current_thread_belong_to_pool())
 	{
 		// A thread can't join itself, so let it go; it only touches the shared state from now on.
 		for (auto& thread : _pool)
@@ -60,12 +60,9 @@ ThreadPool::~ThreadPool()
 	join_all();
 }
 
-// Rejects new tasks, runs the ones already queued, and waits for the workers to exit.
-// Safe to call more than once. Throws INVALID_OPERATION if called from one of the
-// pool's own tasks, since a worker can't wait for itself.
 void ThreadPool::shutdown()
 {
-	if (does_current_thread_belong_pool())
+	if (does_current_thread_belong_to_pool())
 	{
 		throw Exception(Errors::INVALID_OPERATION);
 	}
@@ -74,9 +71,9 @@ void ThreadPool::shutdown()
 	join_all();
 }
 
-bool ThreadPool::does_current_thread_belong_pool() const
+bool ThreadPool::does_current_thread_belong_to_pool() const
 {
-	// _state address will be the same to the thread state (address) if so
+	// Each worker stores its pool's state address, so a match means this thread is one of ours
 	return current_pool_state == _state.get();
 }
 
@@ -125,6 +122,14 @@ void ThreadPool::add_task(Task task)
 	_state->task_ready.notify_one();
 }
 
+size_t ThreadPool::default_num_of_threads()
+{
+	const size_t num_of_threads = std::thread::hardware_concurrency();
+
+	// It's 0 when the number of processors can't be determined
+	return num_of_threads != 0 ? num_of_threads : 1;
+}
+
 void ThreadPool::work(std::shared_ptr<State> state)
 {
 	current_pool_state = state.get();
@@ -157,6 +162,7 @@ void ThreadPool::run_tasks(State& state)
 		}
 		catch (...)
 		{
+			// Only add_task() tasks get here, submit() keeps the exception in the future
 			// TRACE
 		}
 	}

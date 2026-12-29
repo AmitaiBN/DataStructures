@@ -52,3 +52,4 @@ ARM64/
 # Windows
 Thumbs.db
 desktop.ini
+vcpkg_installed/

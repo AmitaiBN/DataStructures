@@ -1,0 +1,5 @@
+{
+  "dependencies": [ "gtest" ],
+  "overrides": [ { "name": "gtest", "version": "1.18.0" } ],
+  "builtin-baseline": "2d936b0c73f29bed136514e801335c74c2779203"
+}
